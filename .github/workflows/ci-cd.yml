@@ -1,41 +1,3 @@
-name: CI/CD - Beauty Bid Vendas
-
-on:
-  push:
-    branches:
-      - main
-
-  workflow_dispatch:
-
-jobs:
-  build-native-image:
-    name: Build GraalVM + Docker Hub
-    runs-on: ubuntu-latest
-
-    timeout-minutes: 90
-
-    steps:
-      - name: Checkout do código
-        uses: actions/checkout@v4
-
-      - name: Criar memória swap
-        run: |
-          sudo swapoff -a || true
-          sudo fallocate -l 6G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
-          free -h
-
-      - name: Configurar Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login no Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
       - name: Build nativo e Push para Docker Hub
         uses: docker/build-push-action@v6
         with:
@@ -46,3 +8,8 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/beauty-bid-vendas:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/beauty-bid-vendas:${{ github.sha }}
+
+      - name: Deploy automático no Render
+        run: |
+          curl --fail --show-error --silent \
+            -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
