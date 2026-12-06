@@ -1,6 +1,7 @@
 package com.leilao.vendas.repository;
 
 import com.leilao.vendas.model.Lance;
+
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
@@ -14,5 +15,9 @@ public interface LanceRepository
 
     List<Lance> findByUsuarioIdOrderByCriadoEmDesc(
             String usuarioId
+    );
+
+    void deleteByLeilaoId(
+            String leilaoId
     );
 }

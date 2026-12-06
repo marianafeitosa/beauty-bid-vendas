@@ -6,6 +6,7 @@ import com.leilao.vendas.dto.LeilaoRequest;
 
 import com.leilao.vendas.model.Leilao;
 
+import com.leilao.vendas.repository.LanceRepository;
 import com.leilao.vendas.repository.LeilaoRepository;
 
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -18,6 +19,7 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.web.server.ResponseStatusException;
 
@@ -32,18 +34,24 @@ public class LeilaoService {
 
     private final LeilaoRepository repository;
 
+    private final LanceRepository lanceRepository;
+
     private final EventPublisher publisher;
 
     private final MongoTemplate mongo;
 
     public LeilaoService(
             LeilaoRepository repository,
+            LanceRepository lanceRepository,
             EventPublisher publisher,
             MongoTemplate mongo
     ) {
 
         this.repository =
                 repository;
+
+        this.lanceRepository =
+                lanceRepository;
 
         this.publisher =
                 publisher;
@@ -148,6 +156,7 @@ public class LeilaoService {
     }
 
     public List<Leilao> listar() {
+
         return repository.findAll();
     }
 
@@ -206,8 +215,8 @@ public class LeilaoService {
         );
 
         /*
-         * Só pode alterar lance inicial
-         * se ainda não existe vencedor.
+         * O lance inicial só pode ser alterado
+         * enquanto ainda não existe vencedor.
          */
         if (
                 leilao
@@ -244,6 +253,12 @@ public class LeilaoService {
         return leilao;
     }
 
+    /*
+     * Ao excluir um leilão,
+     * excluímos também todos os lances
+     * relacionados a ele.
+     */
+    @Transactional
     public void excluir(
             String id
     ) {
@@ -251,6 +266,18 @@ public class LeilaoService {
         Leilao leilao =
                 buscar(id);
 
+        /*
+         * Remove os lances primeiro
+         * para não deixar registros órfãos.
+         */
+        lanceRepository
+                .deleteByLeilaoId(
+                        id
+                );
+
+        /*
+         * Depois remove o leilão.
+         */
         repository.delete(
                 leilao
         );
@@ -296,6 +323,7 @@ public class LeilaoService {
                 );
 
         if (leilao == null) {
+
             return;
         }
 
